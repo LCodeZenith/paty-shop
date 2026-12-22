@@ -2,7 +2,7 @@
 
 Sistema web full-stack desenvolvido para modernizar a operação do **Paty Shop** (pet shop de bairro localizado no Caju, Rio de Janeiro), substituindo controles manuais por uma plataforma centralizada com **agenda de Banho & Tosa**, **controle de estoque transacional com auditoria**, **cadastro de tutores/pets** e **autenticação segura**.
 
-🔗 **Acesse a aplicação online:** [https://SEU-LINK.onrender.com](https://SEU-LINK.onrender.com)  
+🔗 **Acesse a aplicação online:** [https://paty-shop.onrender.com](https://paty-shop.onrender.com)  
 🧪 **Credenciais de demonstração:** `paty@patyshop.com.br` | Senha: `DemoPaty@2026`
 
 > ⏳ **Nota sobre o primeiro acesso:** Como o projeto está hospedado no plano gratuito do Render, o servidor entra em hibernação após períodos de inatividade. O primeiro carregamento pode levar cerca de **30 a 50 segundos** para acordar a aplicação — depois disso, a navegação é instantânea.
