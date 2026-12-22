@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Banho &amp; Tosa — Paty Shop{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-extrabold text-slate-900">Agenda de Banho &amp; Tosa</h1>
+  <p class="text-sm text-slate-500">Agendamentos com validação automática contra conflito de horários</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Formulário Novo Agendamento -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
+    <h2 class="font-bold text-slate-900 mb-4">Novo Agendamento</h2>
+    <form method="POST" class="space-y-3.5 text-sm">
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Pet / Tutor</label>
+        <select name="pet_id" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <option value="">Selecione o pet...</option>
+          {% for pet in pets %}
+            <option value="{{ pet.id }}">{{ pet.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Serviço</label>
+        <select name="servico_id" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <option value="">Selecione o serviço...</option>
+          {% for s in servicos %}
+            <option value="{{ s.id }}">{{ s.nome }} — {{ s.preco|brl }} ({{ s.duracao_min }} min)</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Data e Horário</label>
+        <input type="datetime-local" name="data_hora" required
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Observações</label>
+        <input type="text" name="observacoes" placeholder="Ex: Alergia a perfume, tosa bebê..."
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+      </div>
+
+      <button type="submit" class="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl hover:bg-slate-800 transition">
+        Confirmar Agendamento
+      </button>
+    </form>
+  </div>
+
+  <!-- Lista de Agendamentos -->
+  <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <form method="GET" class="flex flex-wrap items-end gap-3 mb-4 pb-4 border-b border-slate-100 text-sm">
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Filtrar por Data</label>
+        <input type="date" name="data" value="{{ filtro_data }}" class="px-3 py-2 rounded-xl border border-slate-300">
+      </div>
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Status</label>
+        <select name="status" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+          <option value="">Todos</option>
+          {% for st in ['Agendado', 'Em andamento', 'Concluido', 'Cancelado'] %}
+            <option value="{{ st }}" {% if filtro_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="bg-amber-400 text-slate-900 font-bold px-4 py-2 rounded-xl hover:bg-amber-300">Filtrar</button>
+      {% if filtro_data or filtro_status %}
+        <a href="{{ url_for('agenda') }}" class="text-xs font-semibold text-slate-500 hover:underline py-2">Limpar</a>
+      {% endif %}
+    </form>
+
+    {% if agendamentos %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase text-slate-400 border-b">
+          <tr>
+            <th class="py-2 pr-3">Data / Hora</th>
+            <th class="py-2 pr-3">Pet &amp; Tutor</th>
+            <th class="py-2 pr-3">Serviço</th>
+            <th class="py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for ag in agendamentos %}
+          <tr>
+            <td class="py-3 pr-3 font-semibold whitespace-nowrap">{{ ag.data_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td class="py-3 pr-3">
+              <div class="font-bold text-slate-900">{{ ag.pet_nome }} ({{ ag.porte }})</div>
+              <div class="text-xs text-slate-500">{{ ag.cliente_nome }} • {{ ag.telefone }}</div>
+              {% if ag.observacoes %}
+                <div class="text-xs text-amber-700 mt-0.5">Obs: {{ ag.observacoes }}</div>
+              {% endif %}
+            </td>
+            <td class="py-3 pr-3">
+              <div>{{ ag.servico_nome }}</div>
+              <div class="text-xs font-bold text-emerald-700">{{ ag.valor_cobrado|brl }}</div>
+            </td>
+            <td class="py-3">
+              <form method="POST" action="{{ url_for('atualizar_status_agenda', agendamento_id=ag.id) }}">
+                <select name="status" onchange="this.form.submit()"
+                        class="text-xs font-bold px-2.5 py-1.5 rounded-lg border cursor-pointer
+                        {% if ag.status == 'Concluido' %}bg-emerald-50 text-emerald-800 border-emerald-200
+                        {% elif ag.status == 'Em andamento' %}bg-amber-50 text-amber-800 border-amber-200
+                        {% elif ag.status == 'Cancelado' %}bg-rose-50 text-rose-800 border-rose-200
+                        {% else %}bg-sky-50 text-sky-800 border-sky-200{% endif %}">
+                  {% for st in ['Agendado', 'Em andamento', 'Concluido', 'Cancelado'] %}
+                    <option value="{{ st }}" {% if ag.status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-sm text-slate-500 py-8 text-center">Nenhum agendamento encontrado para esse filtro.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

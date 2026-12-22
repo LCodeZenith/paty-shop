@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Painel — Paty Shop{% endblock %}
+
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+  <div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Painel Operacional</h1>
+    <p class="text-sm text-slate-500">Resumo diário da Paty Shop • {{ hoje }}</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    <a href="{{ url_for('agenda') }}" class="bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-slate-800 transition">+ Novo Agendamento</a>
+    <a href="{{ url_for('estoque') }}" class="bg-amber-400 text-slate-900 text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-amber-300 transition">Movimentar Estoque</a>
+  </div>
+</div>
+
+<!-- Cards KPI -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <p class="text-xs font-bold uppercase text-slate-400">Banhos &amp; Tosas Hoje</p>
+    <p class="text-3xl font-extrabold text-slate-900 mt-1">{{ kpis_agenda.total_hoje }}</p>
+    <p class="text-xs text-slate-400 mt-1">Atendimentos na agenda</p>
+  </div>
+
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <p class="text-xs font-bold uppercase text-slate-400">Receita Prevista Hoje</p>
+    <p class="text-3xl font-extrabold text-emerald-600 mt-1">{{ kpis_agenda.receita_prevista|brl }}</p>
+    <p class="text-xs text-slate-400 mt-1">Concluído: {{ kpis_agenda.receita_concluida|brl }}</p>
+  </div>
+
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <p class="text-xs font-bold uppercase text-slate-400">Alertas de Estoque</p>
+    <p class="text-3xl font-extrabold {% if alertas_estoque %}text-rose-600{% else %}text-emerald-600{% endif %} mt-1">
+      {{ alertas_estoque|length }}
+    </p>
+    <p class="text-xs text-slate-400 mt-1">Itens no mínimo ou abaixo</p>
+  </div>
+
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <p class="text-xs font-bold uppercase text-slate-400">Base de Clientes</p>
+    <p class="text-3xl font-extrabold text-slate-900 mt-1">{{ total_clientes }}</p>
+    <p class="text-xs text-slate-400 mt-1">{{ total_pets }} pets cadastrados</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Próximos Agendamentos -->
+  <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-bold text-slate-900">Próximos Atendimentos</h2>
+      <a href="{{ url_for('agenda') }}" class="text-xs font-semibold text-amber-700 hover:underline">Ver agenda completa →</a>
+    </div>
+
+    {% if proximos %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase text-slate-400 border-b">
+          <tr>
+            <th class="py-2.5 pr-3">Horário</th>
+            <th class="py-2.5 pr-3">Pet / Tutor</th>
+            <th class="py-2.5 pr-3">Serviço</th>
+            <th class="py-2.5 pr-3">Status</th>
+            <th class="py-2.5">WhatsApp</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for item in proximos %}
+          <tr>
+            <td class="py-3 pr-3 font-semibold whitespace-nowrap">{{ item.data_hora.strftime('%d/%m %H:%M') }}</td>
+            <td class="py-3 pr-3">
+              <div class="font-bold text-slate-900">{{ item.pet_nome }} <span class="text-xs font-normal text-slate-500">({{ item.porte }})</span></div>
+              <div class="text-xs text-slate-500">{{ item.cliente_nome }}</div>
+            </td>
+            <td class="py-3 pr-3">
+              <div>{{ item.servico_nome }}</div>
+              <div class="text-xs text-emerald-700 font-semibold">{{ item.valor_cobrado|brl }}</div>
+            </td>
+            <td class="py-3 pr-3">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold
+                {% if item.status == 'Em andamento' %}bg-amber-100 text-amber-800
+                {% else %}bg-sky-100 text-sky-800{% endif %}">
+                {{ item.status }}
+              </span>
+            </td>
+            <td class="py-3">
+              <a target="_blank" rel="noopener"
+                 href="https://wa.me/55{{ item.telefone|only_digits }}?text=Ol%C3%A1%20{{ item.cliente_nome|urlencode }}!%20Confirmando%20o%20atendimento%20do%20{{ item.pet_nome|urlencode }}%20na%20Paty%20Shop."
+                 class="inline-flex items-center gap-1 text-emerald-700 font-semibold hover:underline text-xs">
+                Confirmar ↗
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-sm text-slate-500 py-6 text-center">Nenhum atendimento pendente para os próximos horários.</p>
+    {% endif %}
+  </div>
+
+  <!-- Alerta de Reposição -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-bold text-rose-600">Reposição Urgente</h2>
+      <a href="{{ url_for('estoque') }}" class="text-xs font-semibold text-slate-500 hover:underline">Estoque →</a>
+    </div>
+
+    {% if alertas_estoque %}
+      <ul class="space-y-3 text-sm">
+        {% for prod in alertas_estoque %}
+        <li class="flex items-center justify-between gap-2 p-3 bg-rose-50 rounded-xl border border-rose-100">
+          <div>
+            <p class="font-bold text-slate-900 leading-tight">{{ prod.nome }}</p>
+            <p class="text-xs text-slate-500 mt-0.5">{{ prod.categoria }} • Mínimo: {{ prod.estoque_minimo }} un.</p>
+          </div>
+          <span class="font-extrabold text-rose-600 whitespace-nowrap">{{ prod.quantidade }} un.</span>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="p-6 text-center bg-emerald-50 rounded-xl border border-emerald-100">
+        <p class="text-sm text-emerald-700 font-semibold">Todo o estoque está acima do mínimo!</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

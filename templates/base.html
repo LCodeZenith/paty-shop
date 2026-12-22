@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Paty Shop — Caju, RJ{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  {% if session.get('user_id') %}
+  <nav class="bg-amber-400 text-slate-900 shadow-sm sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="{{ url_for('dashboard') }}" class="font-extrabold text-xl tracking-tight flex items-center gap-2">
+        <span>🐾 Paty Shop</span>
+        <span class="text-[11px] font-bold uppercase bg-slate-900 text-amber-400 px-2 py-0.5 rounded-full">Caju</span>
+      </a>
+
+      <!-- Navegação Desktop -->
+      <div class="hidden md:flex items-center gap-5 text-sm font-semibold">
+        <a href="{{ url_for('dashboard') }}" class="hover:text-slate-700 {% if request.endpoint == 'dashboard' %}underline underline-offset-4{% endif %}">Painel</a>
+        <a href="{{ url_for('agenda') }}" class="hover:text-slate-700 {% if request.endpoint == 'agenda' %}underline underline-offset-4{% endif %}">Banho &amp; Tosa</a>
+        <a href="{{ url_for('estoque') }}" class="hover:text-slate-700 {% if request.endpoint == 'estoque' %}underline underline-offset-4{% endif %}">Estoque</a>
+        <a href="{{ url_for('clientes') }}" class="hover:text-slate-700 {% if request.endpoint == 'clientes' %}underline underline-offset-4{% endif %}">Clientes</a>
+        <a href="{{ url_for('servicos') }}" class="hover:text-slate-700 {% if request.endpoint == 'servicos' %}underline underline-offset-4{% endif %}">Serviços</a>
+        <span class="text-xs text-slate-700 border-l border-amber-500 pl-4">{{ session.get('user_name') }}</span>
+        <a href="{{ url_for('logout') }}" class="bg-slate-900 text-white px-3 py-1.5 rounded-lg hover:bg-slate-800 transition">Sair</a>
+      </div>
+
+      <!-- Botão Mobile -->
+      <button id="mobile-menu-btn" type="button" class="md:hidden p-2 rounded-lg bg-slate-900/10 hover:bg-slate-900/20" aria-label="Abrir menu">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Menu Mobile -->
+    <div id="mobile-menu" class="hidden md:hidden bg-amber-300 border-t border-amber-500/30 px-4 py-3 space-y-2 text-sm font-semibold">
+      <a href="{{ url_for('dashboard') }}" class="block py-1.5">Painel</a>
+      <a href="{{ url_for('agenda') }}" class="block py-1.5">Banho &amp; Tosa</a>
+      <a href="{{ url_for('estoque') }}" class="block py-1.5">Estoque</a>
+      <a href="{{ url_for('clientes') }}" class="block py-1.5">Clientes &amp; Pets</a>
+      <a href="{{ url_for('servicos') }}" class="block py-1.5">Serviços</a>
+      <a href="{{ url_for('logout') }}" class="block mt-2 bg-slate-900 text-white text-center py-2 rounded-lg">Sair</a>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="max-w-6xl w-full mx-auto px-4 py-6 flex-1 fade-in">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="space-y-2 mb-5">
+          {% for cat, msg in messages %}
+            <div class="px-4 py-3 rounded-xl text-sm font-medium border flex items-center justify-between
+              {% if cat == 'success' %}bg-emerald-50 text-emerald-900 border-emerald-200
+              {% elif cat == 'danger' %}bg-rose-50 text-rose-900 border-rose-200
+              {% elif cat == 'info' %}bg-sky-50 text-sky-900 border-sky-200
+              {% else %}bg-amber-50 text-amber-900 border-amber-200{% endif %}">
+              <span>{{ msg }}</span>
+              <button type="button" onclick="this.parentElement.remove()" class="text-xs opacity-60 hover:opacity-100 ml-4">✕</button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-5 border-t border-slate-200/70">
+    Paty Shop • Sistema de Gestão para Pet Shop (Caju, Rio de Janeiro)
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

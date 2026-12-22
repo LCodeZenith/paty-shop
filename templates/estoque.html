@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}Estoque — Paty Shop{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-extrabold text-slate-900">Controle de Estoque</h1>
+  <p class="text-sm text-slate-500">Movimentações transacionais com proteção contra saldo negativo e histórico de auditoria</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <!-- Novo Produto -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
+    <h2 class="font-bold text-slate-900 mb-4">Cadastrar Produto</h2>
+    <form method="POST" class="space-y-3 text-sm">
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Nome do Produto</label>
+        <input type="text" name="nome" required placeholder="Ex: Ração Premier Filhotes 10kg"
+               class="w-full px-3 py-2 rounded-xl border border-slate-300">
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Categoria</label>
+        <select name="categoria" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+          <option value="Racao">Ração</option>
+          <option value="Higiene">Higiene</option>
+          <option value="Medicamento">Medicamento</option>
+          <option value="Acessorio">Acessório</option>
+          <option value="Petisco">Petisco</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Custo (R$)</label>
+          <input type="number" step="0.01" min="0" name="preco_custo" required value="0.00"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Venda (R$)</label>
+          <input type="number" step="0.01" min="0" name="preco_venda" required placeholder="59.90"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Qtd. Inicial</label>
+          <input type="number" min="0" name="quantidade" required value="0"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Estoque Mín.</label>
+          <input type="number" min="1" name="estoque_minimo" required value="5"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+      </div>
+
+      <button type="submit" class="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl hover:bg-slate-800 transition">
+        Salvar Produto
+      </button>
+    </form>
+  </div>
+
+  <!-- Tabela de Produtos -->
+  <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <h2 class="font-bold text-slate-900">Produtos em Estoque ({{ produtos|length }})</h2>
+      <form method="GET" class="flex items-center gap-2 text-xs">
+        <select name="categoria" onchange="this.form.submit()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+          <option value="">Todas categorias</option>
+          {% for cat in ['Racao', 'Higiene', 'Medicamento', 'Acessorio', 'Petisco'] %}
+            <option value="{{ cat }}" {% if filtro_categoria == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left">
+        <thead class="text-xs uppercase text-slate-400 border-b">
+          <tr>
+            <th class="py-2 pr-3">Produto</th>
+            <th class="py-2 pr-3">Venda</th>
+            <th class="py-2 pr-3">Saldo</th>
+            <th class="py-2">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for prod in produtos %}
+          <tr class="{% if prod.quantidade <= prod.estoque_minimo %}bg-rose-50/40{% endif %}">
+            <td class="py-3 pr-3">
+              <div class="font-bold text-slate-900">{{ prod.nome }}</div>
+              <div class="text-xs text-slate-500">{{ prod.categoria }} • Mínimo: {{ prod.estoque_minimo }} un.</div>
+            </td>
+            <td class="py-3 pr-3 font-semibold text-emerald-700 whitespace-nowrap">{{ prod.preco_venda|brl }}</td>
+            <td class="py-3 pr-3 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-extrabold
+                {% if prod.quantidade <= prod.estoque_minimo %}bg-rose-100 text-rose-700
+                {% else %}bg-emerald-100 text-emerald-700{% endif %}">
+                {{ prod.quantidade }} un.
+              </span>
+            </td>
+            <td class="py-3 whitespace-nowrap space-x-1">
+              <button type="button"
+                      onclick="abrirModalMovimentacao({{ prod.id }}, '{{ prod.nome|e }}', {{ prod.quantidade }}, 'ENTRADA')"
+                      class="text-xs font-bold bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg hover:bg-emerald-500">
+                + Entrada
+              </button>
+              <button type="button"
+                      onclick="abrirModalMovimentacao({{ prod.id }}, '{{ prod.nome|e }}', {{ prod.quantidade }}, 'SAIDA')"
+                      class="text-xs font-bold bg-slate-900 text-white px-2.5 py-1.5 rounded-lg hover:bg-slate-700">
+                - Saída
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Log de Auditoria -->
+<div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+  <h2 class="font-bold text-slate-900 mb-3">Últimas Movimentações (Auditoria)</h2>
+  {% if movimentacoes %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-xs text-left">
+      <thead class="uppercase text-slate-400 border-b">
+        <tr>
+          <th class="py-2 pr-3">Data</th>
+          <th class="py-2 pr-3">Tipo</th>
+          <th class="py-2 pr-3">Produto</th>
+          <th class="py-2 pr-3">Qtd.</th>
+          <th class="py-2 pr-3">Motivo</th>
+          <th class="py-2">Responsável</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for mov in movimentacoes %}
+        <tr>
+          <td class="py-2.5 pr-3 whitespace-nowrap">{{ mov.criado_em.strftime('%d/%m %H:%M') }}</td>
+          <td class="py-2.5 pr-3">
+            <span class="px-2 py-0.5 rounded font-bold
+              {% if mov.tipo == 'ENTRADA' %}bg-emerald-100 text-emerald-700{% else %}bg-rose-100 text-rose-700{% endif %}">
+              {{ mov.tipo }}
+            </span>
+          </td>
+          <td class="py-2.5 pr-3 font-semibold text-slate-800">{{ mov.produto_nome }}</td>
+          <td class="py-2.5 pr-3 font-bold">{{ mov.quantidade }}</td>
+          <td class="py-2.5 pr-3 text-slate-500">{{ mov.motivo }}</td>
+          <td class="py-2.5 text-slate-500">{{ mov.usuario_nome }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-sm text-slate-500">Nenhuma movimentação registrada ainda.</p>
+  {% endif %}
+</div>
+
+<!-- Modal de Movimentação -->
+<div id="modal-movimentacao" class="hidden fixed inset-0 z-50 bg-slate-900/50 items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+    <div class="flex items-start justify-between mb-4">
+      <div>
+        <h3 class="font-extrabold text-lg text-slate-900">Movimentar Estoque</h3>
+        <p id="modal-produto-nome" class="text-sm text-slate-600 font-semibold"></p>
+        <p class="text-xs text-slate-400">Saldo atual: <strong id="modal-produto-saldo"></strong></p>
+      </div>
+      <button type="button" onclick="fecharModalMovimentacao()" class="text-slate-400 hover:text-slate-700">✕</button>
+    </div>
+
+    <form id="form-movimentacao" method="POST" class="space-y-3.5 text-sm">
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tipo</label>
+        <select id="modal-tipo" name="tipo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white">
+          <option value="ENTRADA">ENTRADA (Reposição)</option>
+          <option value="SAIDA">SAÍDA (Venda / Uso interno)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Quantidade</label>
+        <input type="number" name="quantidade" min="1" value="1" required
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+      </div>
+      <div>
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Motivo</label>
+        <input type="text" name="motivo" placeholder="Ex: Venda no balcão, Nota Fiscal #104..."
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300">
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="fecharModalMovimentacao()"
+                class="flex-1 bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl hover:bg-slate-200">Cancelar</button>
+        <button type="submit"
+                class="flex-1 bg-slate-900 text-white font-bold py-2.5 rounded-xl hover:bg-slate-800">Confirmar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
