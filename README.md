@@ -124,19 +124,6 @@ Acesse `http://localhost:5000` no navegador.
 
 ---
 
-## ☁️ Deploy em Produção (TiDB Cloud + Render)
-
-1. **Banco de Dados (TiDB Cloud Starter):**
-   - Crie uma conta gratuita em [tidbcloud.com](https://tidbcloud.com) e crie um cluster **Starter** (compatível com MySQL, sem necessidade de cartão de crédito).
-   - Em **Connect**, gere a senha e copie `Host`, `Port` (`4000`), `User`, `Password` e `Database` (`test`).
-   - Preencha essas credenciais no seu `.env` local com `DB_SSL=true` e rode `python init_db.py` uma única vez para criar as tabelas e popular os dados iniciais na nuvem.
-2. **Servidor Web (Render):**
-   - Suba o projeto para o GitHub (o `.gitignore` já protege o `.env` e o `venv/`).
-   - No [render.com](https://render.com), crie um **Web Service** conectado ao repositório (ou importe via `render.yaml`) com Start Command `gunicorn app:app --bind 0.0.0.0:$PORT`.
-   - Cadastre as variáveis de ambiente (`SECRET_KEY`, `DB_HOST`, `DB_PORT=4000`, `DB_USER`, `DB_PASSWORD`, `DB_NAME=test`, `DB_SSL=true`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
-   - Após o deploy ficar **Live**, acesse `/api/health` para confirmar `{"status": "ok", "database": "connected"}`.
-
----
 
 ## 🧠 Decisões Técnicas
 
